@@ -1,0 +1,34 @@
+# Virtual environment
+.venv/
+env/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite database files and local backups
+*.db
+*.db.bak
+*.bak
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+backup/
+backups/
+
+# Generated IOC exports
+exports/
+
+# Logs
+*.log
+
+# Environment file (contains secrets)
+.env
+
+# Pytest / coverage cache
+.pytest_cache/
+.coverage
+htmlcov/

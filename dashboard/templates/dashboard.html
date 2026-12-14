@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot Live Dashboard</title>
+    <link rel="stylesheet" href="/dashboard/static/dashboard.css">
+    <!-- Chart.js loaded locally from vendor/ (allowed by CSP script-src 'self') -->
+    <script src="/dashboard/static/vendor/chart.umd.min.js"></script>
+    <!-- Leaflet loaded locally from vendor/ (allowed by CSP script-src 'self') -->
+    <link rel="stylesheet" href="/dashboard/static/vendor/leaflet/leaflet.css">
+    <script src="/dashboard/static/vendor/leaflet/leaflet.js"></script>
+    <script src="/dashboard/static/dashboard.js"></script>
+    <script src="/dashboard/static/map.js"></script>
+</head>
+<body>
+    <!-- Error banner (shown when API fetches or charts fail) -->
+    <div id="error-banner" class="error-banner" hidden>
+        <span id="error-banner-text"></span>
+    </div>
+    <!-- Header: title, live indicator, last updated, pause button -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <h1 id="str-dashboard-title">Honeypot Live Dashboard</h1>
+            <span id="str-badge-demo" class="badge badge-demo" hidden>DEMO MODE</span>
+            <span id="str-badge-telegram" class="badge badge-telegram" hidden>Telegram: OFF</span>
+            <div class="live-status" id="live-status">
+                <span class="live-dot" id="live-dot"></span>
+                <span id="live-text">LIVE</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <span id="str-last-updated">Last updated:</span>
+            <span id="last-updated-time">--</span>
+            <button id="pause-btn" class="pause-btn" type="button">
+                <span id="str-pause">Pause</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Row of 5 stat cards -->
+    <section class="stats-row">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-total">--</div>
+            <div class="stat-label" id="str-stat-total">Total attempts</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-unique-ips">--</div>
+            <div class="stat-label" id="str-stat-unique-ips">Unique IPs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-unique-usernames">--</div>
+            <div class="stat-label" id="str-stat-unique-usernames">Unique usernames</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-attacks-hour">--</div>
+            <div class="stat-label" id="str-stat-attacks-hour">Attacks (last hour)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="stat-last-attempt">--</div>
+            <div class="stat-label" id="str-stat-last-attempt">Last attempt</div>
+        </div>
+    </section>
+
+    <!-- Blocked IPs + Alerts row -->
+    <section class="block-row">
+        <section class="block-panel">
+            <h2 id="str-table-blocked">Blocked IPs</h2>
+            <div class="table-wrap">
+                <table id="blockedTable" aria-label="Blocked IPs">
+                    <thead>
+                        <tr>
+                            <th id="str-col-block-ip">IP</th>
+                            <th id="str-col-block-reason">Reason</th>
+                            <th id="str-col-block-remaining">Remaining</th>
+                            <th id="str-col-block-requests">Blocked Requests</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blockedBody">
+                    </tbody>
+                </table>
+                <p id="str-empty-blocked" class="empty-message" hidden>
+                    No blocked IPs.
+                </p>
+            </div>
+        </section>
+        <section class="alerts-panel">
+            <h2 id="str-table-alerts">Alerts</h2>
+            <div class="table-wrap">
+                <table id="alertsTable" aria-label="Alerts">
+                    <thead>
+                        <tr>
+                            <th id="str-col-alert-time">Time</th>
+                            <th id="str-col-alert-level">Level</th>
+                            <th id="str-col-alert-kind">Kind</th>
+                            <th id="str-col-alert-message">Message</th>
+                            <th id="str-col-alert-tg">Telegram</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsBody">
+                    </tbody>
+                </table>
+                <p id="str-empty-alerts" class="empty-message" hidden>
+                    No alerts.
+                </p>
+            </div>
+        </section>
+    </section>
+
+    <!-- Map row: Attack Map + Top Countries -->
+    <section class="map-row">
+        <section class="map-panel">
+            <h2 id="str-map-title">Attack Map</h2>
+            <div class="map-box" id="mapBox"></div>
+            <div id="mapStatus" class="map-status" hidden></div>
+            <button id="mapResetBtn" class="map-reset-btn" type="button">
+                <span id="str-map-reset">Reset view</span>
+            </button>
+        </section>
+        <section class="countries-panel">
+            <h2 id="str-table-top-countries">Top Countries</h2>
+            <div class="table-wrap">
+                <table id="topCountriesTable" aria-label="Top countries">
+                    <thead>
+                        <tr>
+                            <th id="str-col-country-code">Code</th>
+                            <th id="str-col-country">Country</th>
+                            <th id="str-col-country-count">Attempts</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topCountriesBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    <!-- Main content: charts and tables -->
+    <main class="dashboard-main">
+
+        <!-- Doughnut chart: attack types -->
+        <section class="chart-panel">
+            <h2 id="str-chart-attack-types">Attack Types</h2>
+            <div class="chart-box doughnut">
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Timeline chart: stacked bars per bucket -->
+        <section class="chart-panel timeline-panel">
+            <div class="timeline-controls">
+                <span id="str-chart-timeline">Timeline</span>
+                <label id="str-timerange">Time range:</label>
+                <select id="timerange-select" aria-label="Time range selector">
+                    <option value="15" id="opt-15min">15 min</option>
+                    <option value="60" id="opt-1hour">1 hour</option>
+                    <option value="360" id="opt-6hours">6 hours</option>
+                    <option value="1440" id="opt-24hours">24 hours</option>
+                </select>
+            </div>
+            <div class="chart-box timeline">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Top usernames bar chart -->
+        <section class="chart-panel">
+            <h2 id="str-chart-top-usernames">Top Usernames</h2>
+            <div class="chart-box bar">
+                <canvas id="usernamesChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Top passwords bar chart -->
+        <section class="chart-panel">
+            <h2 id="str-chart-top-passwords">Top Passwords</h2>
+            <div class="chart-box bar">
+                <canvas id="passwordsChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Top attacker IPs table -->
+        <section class="table-panel">
+            <h2 id="str-table-top-ips">Top Attacker IPs</h2>
+            <table id="topIpsTable" aria-label="Top attacker IPs">
+                <thead>
+                    <tr>
+                        <th id="str-col-ip">IP</th>
+                        <th id="str-col-count">Count</th>
+                        <th id="str-col-main-attack">Main Attack Type</th>
+                    </tr>
+                </thead>
+                <tbody id="topIpsBody">
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Recent attempts table -->
+        <section class="table-panel recent-panel">
+            <h2 id="str-table-recent">Recent Attempts</h2>
+            <table id="recentTable" aria-label="Recent attempts">
+                <thead>
+                    <tr>
+                        <th id="str-col-time" class="time-col">Time</th>
+                        <th id="str-col-ip">IP</th>
+                        <th id="str-col-username">Username</th>
+                        <th id="str-col-password">Password</th>
+                        <th id="str-col-attack-type">Attack Type</th>
+                        <th id="str-col-user-agent">User Agent</th>
+                    </tr>
+                </thead>
+                <tbody id="recentBody">
+                </tbody>
+            </table>
+            <p id="empty-message" class="empty-message" hidden>
+                <span id="str-empty-data">No attacks recorded yet.</span>
+            </p>
+        </section>
+
+    </main>
+
+    <footer class="dashboard-footer">
+        <p id="str-footer">Educational honeypot demo &mdash; localhost only.</p>
+    </footer>
+</body>
+</html>

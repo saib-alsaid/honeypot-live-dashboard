@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Panel - Sign In</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <!-- Header section with shield icon -->
+            <div class="card-header">
+                <div class="shield-badge">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+                <h1 class="card-title">Admin Control Panel</h1>
+                <p class="card-subtitle">Enterprise Gateway &bull; Restricted Access</p>
+            </div>
+
+            <!-- Error message display -->
+            {% if error %}
+            <div class="alert alert-error" role="alert">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="alert-icon">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <!-- Login form submitting via POST to /login -->
+            <form action="{{ url_for('honeypot.login') }}" method="POST" class="login-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="username">Username or Corporate ID</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        class="form-input" 
+                        placeholder="e.g. admin, sec_operator" 
+                        required 
+                        autofocus
+                    >
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="password">Password</label>
+                        <a href="#" class="forgot-link" tabindex="-1" onclick="return false;">Forgot password?</a>
+                    </div>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        class="form-input" 
+                        placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" 
+                        required
+                    >
+                </div>
+
+                <div class="form-group-checkbox">
+                    <label class="checkbox-container">
+                        <input type="checkbox" name="remember" value="1">
+                        <span class="checkmark"></span>
+                        <span class="checkbox-label">Keep me signed in on this device</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    Sign In to Console
+                </button>
+            </form>
+
+            <!-- Realistic security banner -->
+            <div class="card-footer">
+                <p class="security-notice">
+                    <strong>Notice:</strong> This system is strictly for authorized personnel.
+                    All connection attempts, IP addresses, and actions are logged and audited.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
